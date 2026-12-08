@@ -14,14 +14,14 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
-    オブジェクトが画面内or画面外を判定し，真理値タプルを返す関数
-    引数：こうかとんや爆弾，ビームなどのRect
-    戻り値：横方向，縦方向のはみ出し判定結果（画面内：True／画面外：False）
+    オブジェクトが画面内or画面外を判定し,真理値タプルを返す関数
+    引数：こうかとんや爆弾,ビームなどのRect
+    戻り値：横方向,縦方向のはみ出し判定結果（画面内：True/画面外：False）
     """
     yoko, tate = True, True
-    if obj_rct.left < 0 or WIDTH < obj_rct.right:
+    if obj_rct.left < 0 or WIDTH < obj_rct.right:  # 左右の画面端チェック
         yoko = False
-    if obj_rct.top < 0 or HEIGHT < obj_rct.bottom:
+    if obj_rct.top < 0 or HEIGHT < obj_rct.bottom:  # 上下の画面端チェック
         tate = False
     return yoko, tate
 
@@ -57,7 +57,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
-        self.dire = (+5, 0)
+        self.dire = (+5, 0)  # 現在の向き（初期値は右向き）
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -74,15 +74,15 @@ class Bird:
         引数1 key_lst：押下キーの真理値リスト
         引数2 screen：画面Surface
         """
-        sum_mv = [0, 0]
+        sum_mv = [0, 0]  # 今フレームの合計移動量
         for k, mv in __class__.delta.items():
             if key_lst[k]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
         self.rct.move_ip(sum_mv)
-        if check_bound(self.rct) != (True, True):
+        if check_bound(self.rct) != (True, True):  # 画面外に出たら元の位置に戻す
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
-        if not (sum_mv[0] == 0 and sum_mv[1] == 0):
+        if not (sum_mv[0] == 0 and sum_mv[1] == 0):  # 移動したときだけ画像と向きを更新
             self.img = __class__.imgs[tuple(sum_mv)]
             self.dire = tuple(sum_mv)
         screen.blit(self.img, self.rct)
@@ -98,10 +98,11 @@ class Beam:
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
         self.img = pg.image.load(f"fig/beam.png")
-        self.vx, self.vy =bird.dire
-        angle = math.degrees(math.atan2(-self.vy, self.vx))
-        self.img = pg.transform.rotozoom(self.img, angle, 1.0)
+        self.vx, self.vy =bird.dire  # こうかとんの向きに合わせてビームの速度を設定
+        angle = math.degrees(math.atan2(-self.vy, self.vx))  # 速度ベクトルから回転角度を計算
+        self.img = pg.transform.rotozoom(self.img, angle, 1.0)  # 進行方向に合わせてビーム画像を回転
         self.rct = self.img.get_rect()
+        # こうかとんの中心から向いている方向へずらした位置を発射位置にする
         self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx / 5
         self.rct.centery = bird.rct.centery + bird.rct.height * self.vy / 5
 
@@ -111,7 +112,7 @@ class Beam:
       ビームを速度ベクトルself.vx, self.vyに基づき移動させる
       引数 screen：画面Surface
       """
-      if check_bound(self.rct) == (True, True):
+      if check_bound(self.rct) == (True, True):  # 画面内のときだけ移動・描画
           self.rct.move_ip(self.vx, self.vy)
           screen.blit(self.img, self.rct) 
 
@@ -128,7 +129,7 @@ class Bomb:
         """
         self.img = pg.Surface((2*rad, 2*rad))
         pg.draw.circle(self.img, color, (rad, rad), rad)
-        self.img.set_colorkey((0, 0, 0))
+        self.img.set_colorkey((0, 0, 0))  # 黒色を透過色に設定
         self.rct = self.img.get_rect()
         self.rct.center = random.randint(0, WIDTH), random.randint(0, HEIGHT)
         self.vx, self.vy = +5, +5
@@ -139,9 +140,9 @@ class Bomb:
         引数 screen：画面Surface
         """
         yoko, tate = check_bound(self.rct)
-        if not yoko:
+        if not yoko:  # 左右の壁で反射
             self.vx *= -1
-        if not tate:
+        if not tate:  # 上下の壁で反射
             self.vy *= -1
         self.rct.move_ip(self.vx, self.vy)
         screen.blit(self.img, self.rct)
@@ -152,14 +153,14 @@ class Score:
     """
     def __init__(self):
         self.fonto = pg.font.Font(None, 50)
-        self.color = (0, 0, 255)
+        self.color = (0, 0, 255)  # 青色
         self.score = 0
         self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
         self.rct = self.img.get_rect()
-        self.rct.center = (100, HEIGHT - 50)
+        self.rct.center = (100, HEIGHT - 50)  # 画面左下に配置
 
     def update(self, screen: pg.Surface):
-        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
+        self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)  # 最新スコアを再描画
         screen.blit(self.img, self.rct)
 
 class Explosion:
@@ -168,17 +169,17 @@ class Explosion:
     """
     def __init__(self, bomb: "Bomb"):
         img = pg.image.load("fig/explosion.gif")
-        self.imgs = [
+        self.imgs = [  # 爆発アニメーション用画像リスト
             img,
             pg.transform.flip(img, True, True),
         ]
         self.rct = self.imgs[0].get_rect()
-        self.rct.center = bomb.rct.center
-        self.life = 20  # 表示フレーム数
+        self.rct.center = bomb.rct.center  # 爆弾が当たった位置を中心に表示
+        self.life = 20  # 残り表示フレーム数
 
     def update(self, screen: pg.Surface):
         self.life -= 1
-        if self.life > 0:
+        if self.life > 0:  # 表示時間が残っている間だけ画像を切り替えながら描画
             screen.blit(self.imgs[(self.life // 4) % len(self.imgs)], self.rct)
 
 
@@ -188,9 +189,9 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-    score = Score()
-    beams = []  # ゲーム初期化時にはビームは存在しない
-    explosions = []  # 爆発エフェクトのリスト
+    score = Score()  # スコア表示インスタンス
+    beams = []  # 発射中のビームを管理するリスト
+    explosions = []  # 表示中の爆発エフェクトを管理するリスト
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -198,13 +199,14 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                 # スペースキー押下でBeamクラスのインスタンス生成
+                 # スペースキー押下で新しいビームを生成しリストに追加
                  beams.append(Beam(bird))            
         screen.blit(bg_img, [0, 0])
-        
+
+        # こうかとんと爆弾の衝突判定（ゲームオーバー処理）
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
-                #ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
+            
                 bird.change_img(8, screen)
                 fonto = pg.font.Font(None, 80)
                 txt = fonto.render("Game Over", True, (255, 0, 0))
@@ -213,20 +215,23 @@ def main():
                 time.sleep(1)
                 return
 
+        # ビームと爆弾の衝突判定
         for i, bomb in enumerate(bombs):
             for j, beam in enumerate(beams):
                 if beam is not None:
                     if beam.rct.colliderect(bomb.rct):
-                        beams[j] = None
-                        bombs[i] = None
-                        bird.change_img(6, screen)
-                        score.score += 1
-                        explosions.append(Explosion(bomb))
+                        explosions.append(Explosion(bomb))  # 爆弾が消える前の座標で爆発生成
+                        beams[j] = None  # 当たったビームを削除対象にする
+                        bombs[i] = None  # 当たった爆弾を削除対象にする
+                        bird.change_img(6, screen)  # 喜ぶこうかとん画像に切り替え
+                        score.score += 1  # スコアを加算
 
+        # 消滅した爆弾・ビームをリストから除外
         bombs = [bomb for bomb in bombs if bomb is not None]
-        beams = [beam for beam in beams if beam is not None]
-        beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]
+        beams = [beam for beam in beams if beam is not None and check_bound(beam.rct) == (True, True)]
+        
 
+        # 各オブジェクトの移動・描画更新
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
         for beam in beams:
@@ -235,11 +240,11 @@ def main():
             bomb.update(screen)
         for explosion in explosions:
             explosion.update(screen)
-        explosions = [explosion for explosion in explosions if explosion.life > 0]
+        explosions = [explosion for explosion in explosions if explosion.life > 0]  # 表示終了した爆発を除外
         score.update(screen)
-        pg.display.update()
+        pg.display.update()  # 画面全体を反映
         tmr += 1
-        clock.tick(50)
+        clock.tick(50)  # 50FPSに制御
 
 
 if __name__ == "__main__":
